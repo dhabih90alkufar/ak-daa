@@ -31,6 +31,7 @@ logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s | %(levelname)s | %(name)s | %(message)s",
 )
+logging.getLogger("httpx").setLevel(logging.WARNING)
 logger = logging.getLogger("Rayhana")
 
 
@@ -38,7 +39,8 @@ logger = logging.getLogger("Rayhana")
 # شخصية ريحانة والاتصال بـ Groq (مدمج داخل الملف الأساسي)
 # ==========================================================
 
-MODEL = "llama-3.3-70b-versatile"
+MODEL = "openai/gpt-oss-120b"
+REASONING_EFFORT = "high"
 
 groq_client = AsyncGroq(
     api_key=os.environ["GROQ_API_KEY"],
@@ -112,7 +114,7 @@ async def generate_reply(
     }
     family_info = family.get(int(user_id), "المتحدث أحد أعضاء المجموعة.")
 
-    history_text = "\\n".join(
+    history_text = "\n".join(
         f"{item['name']}: {item['text']}" for item in (history or [])
     ) or "لا توجد محادثة سابقة."
 
@@ -141,11 +143,13 @@ async def generate_reply(
             {"role": "user", "content": prompt},
         ],
         temperature=0.7,
-        max_tokens=650,
+        max_completion_tokens=4096,
+        reasoning_effort=REASONING_EFFORT,
+        reasoning_format="hidden",
     )
 
     result = (response.choices[0].message.content or "").strip()
-    if result.upper() == "SKIP" or result.upper().startswith("SKIP\\n"):
+    if result.upper() == "SKIP" or result.upper().startswith("SKIP\n"):
         return None
     return result or None
 
